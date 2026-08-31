@@ -2,14 +2,14 @@
   "$schema": "https://www.raycast.com/schemas/extension.json",
   "name": "app-window-cycler",
   "title": "App Window Cycler",
-  "description": "Cycle through open windows of the current application on Windows.",
+  "description": "Cycle through open windows of the current application on macOS and Windows.",
   "icon": "extension-icon.png",
   "author": "LiShuai",
-  "platforms": ["Windows"],
+  "platforms": ["macOS", "Windows"],
   "categories": [
     "Productivity"
   ],
-  "keywords": ["windows", "window switcher", "window cycling", "switch window", "focus", "window management"],
+  "keywords": ["macos", "windows", "window switcher", "window cycling", "switch window", "focus", "window management"],
   "license": "MIT",
   "engines": {
     "node": ">=22.22.2"
@@ -18,12 +18,14 @@
     {
       "name": "next-app-window",
       "title": "Next App Window",
+      "subtitle": "App Window Cycler",
       "description": "Activate the next open window of the current application without relying on system shortcuts.",
       "mode": "no-view"
     },
     {
       "name": "previous-app-window",
       "title": "Previous App Window",
+      "subtitle": "App Window Cycler",
       "description": "Activate the previous open window of the current application without relying on system shortcuts.",
       "mode": "no-view"
     }

@@ -4,21 +4,23 @@ import { join } from "node:path";
 
 export type CycleDirection = "next" | "previous";
 
-type CycleStatus = "OK" | "NO_FRONT_APP" | "NO_OTHER_WINDOW" | "FOREGROUND_DENIED" | "FAILED";
+type CycleStatus = "OK" | "NO_FRONT_APP" | "NO_OTHER_WINDOW" | "FOREGROUND_DENIED" | "ACCESSIBILITY_DENIED" | "FAILED";
 
 interface CycleResult {
   status: CycleStatus;
   message?: string;
 }
 
+const HELPER_BINARIES = {
+  darwin: "app-window-cycler",
+  win32: "app-window-cycler.exe",
+} as const;
+
+type SupportedPlatform = keyof typeof HELPER_BINARIES;
+
 export async function cycleAppWindow(direction: CycleDirection): Promise<void> {
   try {
-    if (process.platform !== "win32") {
-      await showHUD("App Window Cycler currently supports Windows only");
-      return;
-    }
-
-    const result = await runWindowsCycle(direction);
+    const result = await runCycle(direction);
     if (result.status !== "OK") {
       await showHUD(messageForResult(result));
     }
@@ -28,22 +30,27 @@ export async function cycleAppWindow(direction: CycleDirection): Promise<void> {
   }
 }
 
-async function runWindowsCycle(direction: CycleDirection): Promise<CycleResult> {
-  const helperPath = join(environment.assetsPath, "app-window-cycler.exe");
-  const { stdout, stderr } = await executeWindowsHelper(helperPath, direction);
+async function runCycle(direction: CycleDirection): Promise<CycleResult> {
+  const platform = process.platform;
+  if (platform !== "darwin" && platform !== "win32") {
+    throw new Error("App Window Cycler supports macOS and Windows only.");
+  }
+
+  const helperPath = join(environment.assetsPath, HELPER_BINARIES[platform as SupportedPlatform]);
+  const { stdout, stderr } = await executeHelper(helperPath, direction);
+  if (stderr.trim()) {
+    console.warn(`Window helper reported: ${stderr.trim()}`);
+  }
   const jsonLine = stdout.trim().split(/\r?\n/).at(-1);
 
   if (!jsonLine) {
-    throw new Error(stderr.trim() || "The Windows window helper returned no result.");
+    throw new Error(stderr.trim() || "The window helper returned no result.");
   }
 
   return JSON.parse(jsonLine) as CycleResult;
 }
 
-function executeWindowsHelper(
-  helperPath: string,
-  direction: CycleDirection,
-): Promise<{ stdout: string; stderr: string }> {
+function executeHelper(helperPath: string, direction: CycleDirection): Promise<{ stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
     execFile(
       helperPath,
@@ -68,7 +75,11 @@ function messageForResult(result: CycleResult): string {
     case "NO_OTHER_WINDOW":
       return "No other window in this application";
     case "FOREGROUND_DENIED":
-      return "Windows blocked this app from taking focus";
+      return result.message
+        ? `The system blocked this app from taking focus (${result.message})`
+        : "The system blocked this app from taking focus";
+    case "ACCESSIBILITY_DENIED":
+      return "Grant Raycast Accessibility access in System Settings";
     default:
       return result.message ? `Could not switch window: ${result.message}` : "Could not switch application window";
   }
