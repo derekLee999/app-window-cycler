@@ -9,10 +9,10 @@
   "categories": [
     "Productivity"
   ],
-  "keywords": ["windows", "window switcher", "window cycling"],
+  "keywords": ["windows", "window switcher", "window cycling", "switch window", "focus", "window management"],
   "license": "MIT",
   "engines": {
-    "node": ">=22.14.0"
+    "node": ">=22.22.2"
   },
   "commands": [
     {
